@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Milestone 4: A Three-Question Quiz</title>
+  <style>
+    /* =========================================================================
+       1. DESIGN TOKENS & RESET
+       ========================================================================= */
+    :root {
+      --bg-page: #f4f6f9;
+      --bg-card: #ffffff;
+      --bg-subtle: #f8fafc;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --border-color: #cbd5e1;
+      --border-light: #e2e8f0;
+      --accent-primary: #2563eb;
+      --accent-hover: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --correct-text: #166534;
+      --correct-bg: #f0fdf4;
+      --correct-border: #86efac;
+      --incorrect-text: #991b1b;
+      --incorrect-bg: #fef2f2;
+      --incorrect-border: #fca5a5;
+      --focus-ring: rgba(37, 99, 235, 0.25);
+      --radius-md: 8px;
+      --radius-lg: 12px;
+      --shadow-card: 0 4px 16px rgba(15, 23, 42, 0.06);
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 24px 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen,
+        Ubuntu, Cantarell, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* =========================================================================
+       2. LAYOUT & CARD STRUCTURE
+       ========================================================================= */
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    .quiz-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+    }
+
+    .quiz-header {
+      padding: 24px 24px 18px;
+      background-color: var(--bg-subtle);
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    .eyebrow {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent-primary);
+      margin-bottom: 4px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .subtitle {
+      margin: 6px 0 0;
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+    }
+
+    /* =========================================================================
+       3. PROGRESS INDICATOR
+       ========================================================================= */
+    .progress-wrapper {
+      margin-top: 16px;
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background-color: var(--border-light);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 33.33%;
+      background-color: var(--accent-primary);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    /* =========================================================================
+       4. QUESTION & ANSWER BUTTONS
+       ========================================================================= */
+    .quiz-body {
+      padding: 24px;
+    }
+
+    .question-text {
+      margin: 0 0 18px;
+      font-size: 1.15rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .options-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .option-btn {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      padding: 12px 16px;
+      font-size: 0.96rem;
+      font-family: inherit;
+      font-weight: 500;
+      text-align: left;
+      color: var(--text-primary);
+      background-color: var(--bg-card);
+      border: 1.5px solid var(--border-color);
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease,
+        transform 0.05s ease;
+    }
+
+    .option-btn:hover:not(:disabled) {
+      border-color: var(--accent-primary);
+      background-color: var(--accent-soft);
+    }
+
+    .option-btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .option-btn:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 3px var(--focus-ring);
+    }
+
+    .option-btn:disabled {
+      cursor: not-allowed;
+      opacity: 0.92;
+    }
+
+    .option-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+
+    /* Highlighted option states after answering */
+    .option-btn.is-correct {
+      color: var(--correct-text);
+      background-color: var(--correct-bg);
+      border-color: var(--correct-border);
+      font-weight: 600;
+    }
+
+    .option-btn.is-correct .option-badge {
+      color: #ffffff;
+      background-color: #16a34a;
+      border-color: #16a34a;
+    }
+
+    .option-btn.is-incorrect {
+      color: var(--incorrect-text);
+      background-color: var(--incorrect-bg);
+      border-color: var(--incorrect-border);
+      font-weight: 600;
+    }
+
+    .option-btn.is-incorrect .option-badge {
+      color: #ffffff;
+      background-color: #dc2626;
+      border-color: #dc2626;
+    }
+
+    /* =========================================================================
+       5. FEEDBACK BANNER & NAVIGATION CONTROLS
+       ========================================================================= */
+    .feedback-box {
+      margin-top: 18px;
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      font-size: 0.92rem;
+      font-weight: 600;
+      border: 1px solid transparent;
+    }
+
+    .feedback-box[hidden] {
+      display: none;
+    }
+
+    .feedback-box.correct {
+      color: var(--correct-text);
+      background-color: var(--correct-bg);
+      border-color: var(--correct-border);
+    }
+
+    .feedback-box.incorrect {
+      color: var(--incorrect-text);
+      background-color: var(--incorrect-bg);
+      border-color: var(--incorrect-border);
+    }
+
+    .quiz-footer {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 20px;
+    }
+
+    .btn-primary {
+      padding: 10px 20px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      font-family: inherit;
+      color: #ffffff;
+      background-color: var(--accent-primary);
+      border: 1px solid transparent;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background-color: var(--accent-hover);
+    }
+
+    .btn-primary:disabled {
+      background-color: #94a3b8;
+      cursor: not-allowed;
+    }
+
+    .btn-primary:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 3px var(--focus-ring);
+    }
+
+    /* =========================================================================
+       6. FINAL SCORE SUMMARY VIEW
+       ========================================================================= */
+    .summary-view {
+      padding: 32px 24px;
+      text-align: center;
+    }
+
+    .summary-view[hidden],
+    .question-view[hidden] {
+      display: none;
+    }
+
+    .score-pill {
+      display: inline-block;
+      padding: 8px 18px;
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: var(--accent-primary);
+      background-color: var(--accent-soft);
+      border: 1px solid #bfdbfe;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    .summary-title {
+      margin: 0 0 8px;
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .summary-message {
+      margin: 0 auto 24px;
+      max-width: 440px;
+      font-size: 0.95rem;
+      color: var(--text-secondary);
+    }
+
+    .review-list {
+      list-style: none;
+      margin: 0 0 24px;
+      padding: 0;
+      text-align: left;
+      border-top: 1px solid var(--border-light);
+    }
+
+    .review-item {
+      padding: 12px 4px;
+      border-bottom: 1px solid var(--border-light);
+      font-size: 0.88rem;
+    }
+
+    .review-question {
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 4px;
+    }
+
+    .review-status.correct {
+      color: var(--correct-text);
+      font-weight: 600;
+    }
+
+    .review-status.incorrect {
+      color: var(--incorrect-text);
+      font-weight: 600;
+    }
+
+    /* =========================================================================
+       7. VERIFICATION NOTE
+       ========================================================================= */
+    .test-note {
+      margin-top: 20px;
+      padding: 16px 20px;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+    }
+
+    .test-note strong {
+      color: var(--text-primary);
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <section class="quiz-card" aria-labelledby="quiz-title">
+      <!-- Header & Progress Bar -->
+      <header class="quiz-header">
+        <span class="eyebrow">Milestone 4</span>
+        <h1 id="quiz-title">A Three-Question Quiz</h1>
+        <p class="subtitle">Select one answer per question to check your understanding and view your final score.</p>
+
+        <div class="progress-wrapper">
+          <div class="progress-meta">
+            <span id="progress-label">Question 1 of 3</span>
+            <span id="live-score-label">Answered: 0 / 3</span>
+          </div>
+          <div class="progress-track" aria-hidden="true">
+            <div id="progress-fill" class="progress-fill"></div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Active Question View -->
+      <div id="question-view" class="quiz-body question-view">
+        <h2 id="question-text" class="question-text"></h2>
+
+        <div id="options-list" class="options-list" role="group" aria-labelledby="question-text"></div>
+
+        <div id="feedback-box" class="feedback-box" role="status" aria-live="polite" hidden></div>
+
+        <div class="quiz-footer">
+          <button type="button" id="next-btn" class="btn-primary" disabled>
+            Next Question
+          </button>
+        </div>
+      </div>
+
+      <!-- Final Score Summary View -->
+      <div id="summary-view" class="summary-view" hidden>
+        <div id="final-score-pill" class="score-pill">Score: 0 / 3</div>
+        <h2 class="summary-title">Quiz Complete</h2>
+        <p id="summary-message" class="summary-message"></p>
+
+        <ul id="review-list" class="review-list" aria-label="Answer Summary"></ul>
+
+        <button type="button" id="restart-btn" class="btn-primary">
+          Restart Quiz
+        </button>
+      </div>
+    </section>
+
+    <!-- Short Verification / Test Note -->
+    <aside class="test-note" aria-label="Test Note">
+      <strong>Test &amp; Verification Note:</strong>
+      Verified reading the 3-item question array, rendering one question at a time, locking buttons after the first selection (<code>hasAnswered</code> guard so each question is scored once), and displaying <code>Score: X / 3</code> upon completion.
+    </aside>
+  </main>
+
+  <script>
+    /**
+     * Milestone 4: A Three-Question Quiz
+     * Vanilla JavaScript implementation with single-count answer locking and final score summary.
+     */
+    (function () {
+      'use strict';
+
+      /* =======================================================================
+         1. SUPPLIED QUESTION DATA (3 Synthetic Multiple-Choice Questions)
+         ======================================================================= */
+      const questions = [
+        {
+          question: 'Which HTML attribute is used to provide an accessible text description for an image?',
+          options: ['title', 'alt', 'src', 'href'],
+          correctIndex: 1
+        },
+        {
+          question: 'Which JavaScript array method creates a new array containing only elements that pass a test?',
+          options: ['forEach()', 'push()', 'filter()', 'join()'],
+          correctIndex: 2
+        },
+        {
+          question: 'What does calling event.preventDefault() do inside a form submit listener?',
+          options: [
+            'Stops the browser from reloading or navigating away on submit',
+            'Deletes all input fields from the DOM',
+            'Automatically saves form values to localStorage',
+            'Disables all CSS styles on the form'
+          ],
+          correctIndex: 0
+        }
+      ];
+
+      const OPTION_LETTERS = ['A', 'B', 'C', 'D'];
+
+      /* =======================================================================
+         2. QUIZ STATE
+         ======================================================================= */
+      let currentIndex = 0;
+      let score = 0;
+      let hasAnswered = false;
+      let userAnswers = [];
+
+      /* =======================================================================
+         3. CACHED DOM REFERENCES
+         ======================================================================= */
+      const progressLabel = document.getElementById('progress-label');
+      const liveScoreLabel = document.getElementById('live-score-label');
+      const progressFill = document.getElementById('progress-fill');
+
+      const questionView = document.getElementById('question-view');
+      const questionText = document.getElementById('question-text');
+      const optionsList = document.getElementById('options-list');
+      const feedbackBox = document.getElementById('feedback-box');
+      const nextBtn = document.getElementById('next-btn');
+
+      const summaryView = document.getElementById('summary-view');
+      const finalScorePill = document.getElementById('final-score-pill');
+      const summaryMessage = document.getElementById('summary-message');
+      const reviewList = document.getElementById('review-list');
+      const restartBtn = document.getElementById('restart-btn');
+
+      /* =======================================================================
+         4. CORE QUIZ FUNCTIONS
+         ======================================================================= */
+
+      /**
+       * Renders the current question and its clickable answer buttons.
+       * Resets the `hasAnswered` lock and hides previous feedback.
+       */
+      function renderQuestion() {
+        const currentQuestion = questions[currentIndex];
+        const totalQuestions = questions.length;
+
+        // Reset single-answer guard for the newly displayed question
+        hasAnswered = false;
+
+        // Update header progress indicators
+        progressLabel.textContent = `Question ${currentIndex + 1} of ${totalQuestions}`;
+        liveScoreLabel.textContent = `Answered: ${userAnswers.length} / ${totalQuestions}`;
+        progressFill.style.width = `${((currentIndex + 1) / totalQuestions) * 100}%`;
+
+        // Render question text
+        questionText.textContent = `${currentIndex + 1}. ${currentQuestion.question}`;
+
+        // Clear old answer buttons and build new ones
+        optionsList.innerHTML = '';
+        currentQuestion.options.forEach((optionLabel, optionIdx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'option-btn';
+          btn.dataset.index = String(optionIdx);
+
+          const badge = document.createElement('span');
+          badge.className = 'option-badge';
+          badge.textContent = OPTION_LETTERS[optionIdx] || String(optionIdx + 1);
+
+          const textSpan = document.createElement('span');
+          textSpan.textContent = optionLabel;
+
+          btn.appendChild(badge);
+          btn.appendChild(textSpan);
+
+          btn.addEventListener('click', () => handleAnswerSelect(optionIdx));
+          optionsList.appendChild(btn);
+        });
+
+        // Reset feedback banner and navigation button
+        feedbackBox.hidden = true;
+        feedbackBox.textContent = '';
+        feedbackBox.className = 'feedback-box';
+
+        nextBtn.disabled = true;
+        nextBtn.textContent =
+          currentIndex === totalQuestions - 1 ? 'Finish Quiz' : 'Next Question';
+      }
+
+      /**
+       * Handles clicking an answer button.
+       * Uses `hasAnswered` and disables buttons so each question is counted once.
+       * @param {number} selectedIndex
+       */
+      function handleAnswerSelect(selectedIndex) {
+        // Guard: ignore duplicate clicks once this question is answered
+        if (hasAnswered) {
+          return;
+        }
+        hasAnswered = true;
+
+        const currentQuestion = questions[currentIndex];
+        const isCorrect = selectedIndex === currentQuestion.correctIndex;
+
+        if (isCorrect) {
+          score += 1;
+        }
+
+        userAnswers.push({
+          question: currentQuestion.question,
+          selectedOption: currentQuestion.options[selectedIndex],
+          correctOption: currentQuestion.options[currentQuestion.correctIndex],
+          isCorrect
+        });
+
+        // Update progress counter
+        liveScoreLabel.textContent = `Answered: ${userAnswers.length} / ${questions.length}`;
+
+        // Disable all option buttons and apply visual highlights
+        const optionButtons = optionsList.querySelectorAll('.option-btn');
+        optionButtons.forEach((btn, idx) => {
+          btn.disabled = true;
+          if (idx === currentQuestion.correctIndex) {
+            btn.classList.add('is-correct');
+          } else if (idx === selectedIndex && !isCorrect) {
+            btn.classList.add('is-incorrect');
+          }
+        });
+
+        // Show clear Correct / Incorrect feedback message
+        feedbackBox.hidden = false;
+        if (isCorrect) {
+          feedbackBox.textContent = 'Correct!';
+          feedbackBox.className = 'feedback-box correct';
+        } else {
+          const rightAnswerText = currentQuestion.options[currentQuestion.correctIndex];
+          feedbackBox.textContent = `Incorrect — the right answer was: ${rightAnswerText}`;
+          feedbackBox.className = 'feedback-box incorrect';
+        }
+
+        // Enable Next Question / Finish Quiz button
+        nextBtn.disabled = false;
+        nextBtn.focus();
+      }
+
+      /**
+       * Advances to the next question or displays the final score view.
+       */
+      function handleNextStep() {
+        if (!hasAnswered) {
+          return;
+        }
+
+        if (currentIndex < questions.length - 1) {
+          currentIndex += 1;
+          renderQuestion();
+        } else {
+          showFinalScore();
+        }
+      }
+
+      /**
+       * Displays the final score out of three and an itemized answer breakdown.
+       */
+      function showFinalScore() {
+        const total = questions.length;
+
+        questionView.hidden = true;
+        summaryView.hidden = false;
+
+        progressLabel.textContent = 'Completed';
+        liveScoreLabel.textContent = `Score: ${score} / ${total}`;
+        progressFill.style.width = '100%';
+
+        finalScorePill.textContent = `Score: ${score} / ${total}`;
+
+        if (score === total) {
+          summaryMessage.textContent =
+            'Great job! You answered all three questions correctly.';
+        } else if (score > 0) {
+          summaryMessage.textContent =
+            'Nice effort! Review your answers below or restart to try again.';
+        } else {
+          summaryMessage.textContent =
+            'Review the correct answers below and click Restart Quiz to practice again.';
+        }
+
+        // Render per-question breakdown
+        reviewList.innerHTML = '';
+        userAnswers.forEach((entry, idx) => {
+          const li = document.createElement('li');
+          li.className = 'review-item';
+
+          const qDiv = document.createElement('div');
+          qDiv.className = 'review-question';
+          qDiv.textContent = `${idx + 1}. ${entry.question}`;
+
+          const statusDiv = document.createElement('div');
+          statusDiv.className = `review-status ${entry.isCorrect ? 'correct' : 'incorrect'}`;
+          statusDiv.textContent = entry.isCorrect
+            ? `Correct (${entry.selectedOption})`
+            : `Incorrect — You chose "${entry.selectedOption}". Right answer: "${entry.correctOption}"`;
+
+          li.appendChild(qDiv);
+          li.appendChild(statusDiv);
+          reviewList.appendChild(li);
+        });
+      }
+
+      /**
+       * Resets all state variables and restarts the quiz from Question 1.
+       */
+      function restartQuiz() {
+        currentIndex = 0;
+        score = 0;
+        hasAnswered = false;
+        userAnswers = [];
+
+        summaryView.hidden = true;
+        questionView.hidden = false;
+
+        renderQuestion();
+      }
+
+      /* =======================================================================
+         5. EVENT LISTENERS & INITIALIZATION
+         ======================================================================= */
+      nextBtn.addEventListener('click', handleNextStep);
+      restartBtn.addEventListener('click', restartQuiz);
+
+      document.addEventListener('DOMContentLoaded', () => {
+        renderQuestion();
+      });
+    })();
+  </script>
+</body>
+</html>
